@@ -48,7 +48,7 @@ function mark(s,seen){
  return text+'<button type="button" class="term" data-term="'+k+'" aria-label="「'+TERMS[k][0]+'」の説明">ⓘ</button>';
  });
 }
-const INTRO='① 右の「テーマを選ぶ」で、やってみたいテーマを選ぶ。\n② まず「自由操作」。オレンジの輪がついた点を指でずらしてみよう（点を選んで矢印キーでも動く）。何が変わって、何が変わらないかを見つけよう。自由操作には正解も記録もありません。\n③ わかってきたら「チャレンジ」。お題のとおりに図を動かし、理由を１つ選んで「確かめる」。図と理由の両方が合えば達成。何回やり直してもOK。\n④ こまったら「ヒントを見る」。押すたびに少しずつくわしくなります。\n⑤「↺ 初期位置に戻す」で図が最初にもどります（達成の記録は消えません）。';
+const INTRO='①「テーマを選ぶ」で、やってみたいテーマを選ぶ。\n② まず「自由操作」。オレンジの輪がついた点を指でずらしてみよう（図を選んで矢印キーでも動く。Shift といっしょに押すと少しずつ）。何が変わって、何が変わらないかを見つけよう。自由操作には正解も記録もありません。\n③ わかってきたら「チャレンジ」。反例（仮定は成り立つのに、結論が成り立たない図）を作り、理由を１つ選んで「確かめる」。図と理由の両方が合えば達成。何回やり直してもOK。\n④ こまったら「ヒントを見る」。押すたびに少しずつくわしくなります。\n⑤「↺ 初期位置に戻す」で図が最初にもどります（達成の記録は消えません）。';
 const CIRCLED='①②③④⑤⑥⑦⑧';
 let task=0, challenge=false, reason=-1, solved=false, drag=null, done=[], offline=false, hints=0, hintText='';
 try{let data=JSON.parse(localStorage.getItem(game.key));if(Array.isArray(data))done=game.tasks.map((_,i)=>data[i]===true)}catch{offline=true}
@@ -67,7 +67,7 @@ function keepFocus(fn){
  const a=document.activeElement;
  const sel=a&&a!==document.body&&a!==board&&(a.id?'#'+CSS.escape(a.id):a.dataset&&a.dataset.answer!==undefined?'[data-answer="'+a.dataset.answer+'"]':a.dataset&&a.dataset.term?'[data-term="'+a.dataset.term+'"]':'');
  fn();
- if(sel&&!a.isConnected){const n=document.querySelector(sel);if(n)n.focus({preventScroll:true})}
+ if(sel&&!a.isConnected){const n=document.querySelector(sel)||$('next');if(n)n.focus({preventScroll:true})}
 }
 function stepsHTML(list,seen){
  if(!list||!list.length)return '';
@@ -82,7 +82,7 @@ function refresh(){
  let html='<h2>'+mark(challenge?q.ask:q.freeTitle,seen)+'</h2>'+stepsHTML(game.steps(),seen)+'<div class="live">'+mark(game.live(),seen)+'</div>';
  if(challenge)html+='<p class="reason-label">'+mark(q.reasonLabel||game.reasonLabel||'理由を１つ選ぼう',seen)+'</p>'+q.reasons.map((r,i)=>'<button class="reason" data-answer="'+i+'" aria-pressed="'+(reason===i)+'">'+r+'</button>').join('');
  const cleared=challenge&&solved;
- html+='<div class="actions'+(cleared?' cleared':'')+'">'+(cleared?'<b class="cleared-word">達成！</b>'+(task<game.tasks.length-1?button('next','次のテーマへ →'):'<span class="next-note">おつかれさま！ほかのテーマもためしてみよう。</span>'):'')+(challenge?button('check','確かめる'):'')+button('hint','ヒントを見る')+'</div>';
+ html+='<div class="actions'+(cleared?' cleared':'')+'">'+(cleared?'<b class="cleared-word">達成！</b>'+(task<game.tasks.length-1?button('next','次のテーマへ →'):'<span class="next-note">おつかれさま！ほかのテーマもためしてみよう。</span>'):'')+(challenge&&!cleared?button('check','確かめる'):'')+button('hint','ヒントを見る')+'</div>';
  $('panel').innerHTML=html;$('panel').className=challenge?'challenge':'';
  });
  fit();
@@ -91,7 +91,7 @@ function refresh(){
 const FIT=['fit1','fit2','fit3','fit4','fit5'];
 function fit(){
  const a=document.querySelector('aside'),m=$('message');
- a.classList.remove(...FIT);if(!challenge)return;
+ a.classList.remove(...FIT);
  const over=()=>a.scrollHeight-(m.textContent?m.offsetHeight+10:0)>a.clientHeight+1;
  for(const c of FIT){if(!over())break;a.classList.add(c)}
 }
@@ -109,8 +109,8 @@ function show(){
  refresh();status();
  try{document.querySelector('aside').scrollTop=0}catch{}
 }
-function reset(){drag=null;hints=0;hintText='';game.init();show()}
-const INTRO_HEADS=['① 右の「テーマを選ぶ」で、','② まず「自由操作」。','③ わかってきたら「チャレンジ」。','④ こまったら「ヒントを見る」。','⑤「↺ 初期位置に戻す」で'];
+function reset(){drag=null;hints=0;hintText='';game.init(true);show()}
+const INTRO_HEADS=['①「テーマを選ぶ」で、','② まず「自由操作」。','③ わかってきたら「チャレンジ」。','④ こまったら「ヒントを見る」。','⑤「↺ 初期位置に戻す」で'];
 function showIntro(){
  const shown=AppModal.alert(INTRO,{title:'このアプリの進め方',okLabel:'はじめる'});
  try{
@@ -138,23 +138,32 @@ document.addEventListener('click',e=>{
  e.stopPropagation();
  const [title,text]=TERMS[t.dataset.term];AppModal.alert(text,{title,okLabel:'とじる'});
 },true);
+// 描き直しで選択肢の位置が動くので、続けて押しても選ばれず、カーソルを動かすまで光らないようにする
+let guardTimer=0;
+function guardReasons(){
+ const c=document.querySelector('aside').classList;
+ c.add('locked','quiet');clearTimeout(guardTimer);guardTimer=setTimeout(()=>c.remove('locked'),400);
+}
+document.addEventListener('pointermove',e=>{if(e.movementX||e.movementY)document.querySelector('aside').classList.remove('quiet')});
 function action(e){
  const b=e.target.closest('button');if(!b||drag!==null||b.classList.contains('term'))return;
+ guardReasons();
  if(b.classList.contains('reason')){
+ if(+b.dataset.answer===reason)return;
  invalidate();reason=+b.dataset.answer;refresh();try{$('check').scrollIntoView({block:'nearest'})}catch{}return
  }
  if(b.id==='hint')return showHint();
  if(b.id==='next'){if(task<game.tasks.length-1){task++;reset()}return}
  if(b.id!=='check'){game.act(b.id);return}
  const q=game.tasks[task],problem=game.test();
- if(reason<0)return feedback('まず理由を１つ選ぼう。',true);
  if(problem)return feedback(problem,true);
- if(reason!==q.correct)return feedback('図はOK。選んだ理由は、今の図で本当に言えるかな？ 図の「'+q.look+'」を見て選び直そう。',true);
+ if(reason<0)return feedback('反例ができたね。次は、理由を１つ選ぼう。');
+ if(reason!==q.correct)return feedback('図は反例になっているけれど、理由がちがうよ。図の「'+q.look+'」を見て選び直そう。',true);
  solved=true;done[task]=true;status(true);refresh();feedback(q.explain);
 }
 $('panel').onclick=$('tools').onclick=action;
-function move(x,y){
- if(game.move(x,y)){invalidate();refresh()}
+function move(x,y,key){
+ if(game.move(x,y,key)){invalidate();refresh()}
 }
 board.onpointerdown=e=>{
  if(!e.target.hasAttribute('data-drag')||drag!==null)return;
@@ -168,7 +177,7 @@ board.onpointermove=e=>{
 board.onlostpointercapture=board.onpointercancel=board.onpointerup=e=>{if(drag===e.pointerId)drag=null};
 board.onkeydown=e=>{
  const d={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];
- if(!d)return;e.preventDefault();const p=game.point(),step=e.shiftKey?1:10;move(p[0]+step*d[0],p[1]+step*d[1]);
+ if(!d)return;e.preventDefault();const p=game.point(),step=e.shiftKey?5:10;move(p[0]+step*d[0],p[1]+step*d[1],true);
 };
 document.querySelector('h1').textContent=document.title;reset();
 (()=>{let seen=null;try{seen=localStorage.getItem(game.key+':intro')}catch{}
