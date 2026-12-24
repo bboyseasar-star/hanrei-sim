@@ -48,7 +48,7 @@ function mark(s,seen){
  return text+'<button type="button" class="term" data-term="'+k+'" aria-label="「'+TERMS[k][0]+'」の説明">ⓘ</button>';
  });
 }
-const INTRO='①「テーマを選ぶ」で、やってみたいテーマを選ぶ。\n② まず「自由操作」。オレンジの輪がついた点を指でずらしてみよう（図を選んで矢印キーでも動く。Shift といっしょに押すと少しずつ）。何が変わって、何が変わらないかを見つけよう。自由操作には正解も記録もありません。\n③ わかってきたら「チャレンジ」。反例（仮定は成り立つのに、結論が成り立たない図）を作り、理由を１つ選んで「確かめる」。図と理由の両方が合えば達成。何回やり直してもOK。\n④ こまったら「ヒントを見る」。押すたびに少しずつくわしくなります。\n⑤「↺ 初期位置に戻す」で図が最初にもどります（達成の記録は消えません）。';
+const INTRO='①「テーマを選ぶ」で、やってみたいテーマを選ぶ。\n② まず「自由操作」。オレンジの輪がついた点を指でずらしてみよう（図を選んで矢印キーでも動く。Shift といっしょに押すと少しずつ）。結論が成り立つかどうかは、図を見て自分で選ぼう。自由操作は記録に残りません。\n③ わかってきたら「チャレンジ」。反例（仮定は成り立つのに、結論が成り立たない図）を作り、理由を１つ選んで「確かめる」（結論の ✓・× は、ここで出るよ）。図と理由の両方が合えば達成。何回やり直してもOK。\n④ こまったら「ヒントを見る」。押すたびに少しずつくわしくなります。\n⑤「↺ 初期位置に戻す」で図が最初にもどります（達成の記録は消えません）。';
 const CIRCLED='①②③④⑤⑥⑦⑧';
 let task=0, challenge=false, reason=-1, solved=false, drag=null, done=[], offline=false, hints=0, hintText='';
 try{let data=JSON.parse(localStorage.getItem(game.key));if(Array.isArray(data))done=game.tasks.map((_,i)=>data[i]===true)}catch{offline=true}
@@ -65,7 +65,7 @@ function feedback(msg='',error=false){
 // 描き直してもキーボードの位置（フォーカス）を保つ
 function keepFocus(fn){
  const a=document.activeElement;
- const sel=a&&a!==document.body&&a!==board&&(a.id?'#'+CSS.escape(a.id):a.dataset&&a.dataset.answer!==undefined?'[data-answer="'+a.dataset.answer+'"]':a.dataset&&a.dataset.term?'[data-term="'+a.dataset.term+'"]':'');
+ const sel=a&&a!==document.body&&a!==board&&(a.id?'#'+CSS.escape(a.id):a.dataset&&a.dataset.answer!==undefined?'[data-answer="'+a.dataset.answer+'"]':a.dataset&&a.dataset.judge!==undefined?'[data-judge="'+a.dataset.judge+'"]':a.dataset&&a.dataset.term?'[data-term="'+a.dataset.term+'"]':'');
  fn();
  if(sel&&!a.isConnected){const n=document.querySelector(sel)||$('next');if(n)n.focus({preventScroll:true})}
 }
@@ -152,10 +152,12 @@ function action(e){
  if(+b.dataset.answer===reason)return;
  invalidate();reason=+b.dataset.answer;refresh();try{$('check').scrollIntoView({block:'nearest'})}catch{}return
  }
+ if(b.classList.contains('judge')){game.judge(b.dataset.judge==='1');refresh();return}
  if(b.id==='hint')return showHint();
  if(b.id==='next'){if(task<game.tasks.length-1){task++;reset()}return}
  if(b.id!=='check'){game.act(b.id);return}
  const q=game.tasks[task],problem=game.test();
+ refresh();
  if(problem)return feedback(problem,true);
  if(reason<0)return feedback('反例ができたね。次は、理由を１つ選ぼう。');
  if(reason!==q.correct)return feedback('図は反例になっているけれど、理由がちがうよ。図の「'+q.look+'」を見て選び直そう。',true);

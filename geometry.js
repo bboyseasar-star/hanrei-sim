@@ -30,10 +30,11 @@ const game=(()=>{
  freeTips:['Q を ℓ にそって動かしても、△ABQ の高さは変わらないね。','△ABP と △ABQ は、いつもぴったり重なるかな？ ３つの辺の長さを見くらべよう。'],
  look:'３つの辺の長さ',explain:'面積は等しくても、３つの辺の長さがそろわないね。反例が１つあるから、「いつでも合同」とは言えないね。ℓ の上で合同になるのは、最初の位置（裏返すと △ABP に重なる）と、Q が P に重なるときだけだよ。'}
  ];
- let p,fixed,para,ticks=[];
+ let p,fixed,para,ticks=[],guess=null,checked=false,judged=false; // guess：自由操作で生徒が選んだ結論、checked：今の図を「確かめる」で調べたか
  const NEAR=12, zero=n=>Math.abs(n)<1e-6; // NEAR：最初の形と見分けられない近さ
  const originals=[[[130,325],[470,325],[470,95],[130,95]],[[105,210],[300,355],[495,210],[300,65]],[[115,325],[405,325],[485,95],[195,95]],[[140,330],[460,330],[380,90],[220,90]]];
- function init(all){if(all===true)ticks=[];p=originals[task].slice();fixed=true;para=false}
+ function init(all){if(all===true)ticks=[];forget();p=originals[task].slice();fixed=true;para=false}
+ function forget(){guess=null;checked=false;judged=false}
  function values(){
  const [a,b,c,d]=p,edges=p.map((v,i)=>sub(p[(i+1)%4],v)),ac=sub(c,a),bd=sub(d,b),lengths=edges.map(norm);
  const perp=([x,y],[s,t])=>zero(x*s+y*t);
@@ -70,7 +71,7 @@ const game=(()=>{
  if(task===3){if(y>295||norm(sub(next[2],next[3]))<900)return false}
  else if(next.some((a,i)=>{const b=next[(i+1)%4],c=next[(i+2)%4];return norm(sub(b,a))<1600||cross(sub(b,a),sub(c,b))>=-500}))return false;
  if(x===p[2][0]&&y===p[2][1])return false;
- p=next;return true
+ p=next;forget();return true
  }
  function draw(){
  const [a,b,c,d]=p,[hyp]=values();
@@ -93,29 +94,44 @@ const game=(()=>{
  function steps(){
  const [hyp,con]=values(),m=task===3?'Q':'C',t=tasks[task];
  const goal=hyp&&!con,moved=p[2][0]!==originals[task][2][0]||p[2][1]!==originals[task][2][1];
- if(challenge)return [[m+' を動かす',moved||goal||solved],['仮定（'+t.if+'）が ✓ のまま、結論（'+t.then.replace(/^四角形 ABCD は|^△ABP と △ABQ は/,'')+'）が × になる形（反例）を作る',goal||solved],['理由を選んで「確かめる」を押す',solved]];
- const list=[[m+' を動かして、仮定と結論のカードの ✓・× を見る',moved||goal],['いろいろな形で、✓・× の組み合わせを調べる',goal],[task===0?'「平行四辺形に限定」を ON にすると、どうなるか見る':'「仮定を固定」を外して、仮定がくずれる形も見てみる',task===0?para:!hyp]];
+ if(challenge)return [[m+' を動かす',moved||goal||solved],['仮定（'+t.if+'）が ✓ のまま、結論（'+t.then.replace(/^四角形 ABCD は|^△ABP と △ABQ は/,'')+'）が × になる形（反例）を作る',(goal&&checked)||solved],['理由を選んで「確かめる」を押す',solved]];
+ const list=[[m+' を動かして、図の変わり方と、仮定の ✓・× を見る',moved],['いろいろな形で、結論が成り立つか自分で選ぶ',judged],[task===0?'「平行四辺形に限定」を ON にすると、どうなるか見る':'「仮定を固定」を外して、仮定がくずれる形も見てみる',task===0?para:!hyp]];
  // 自由操作では、一度できた ✓ を「初期位置に戻す」かテーマ変更まで残す
  return list.map(([text,ok],i)=>[text,ticks[i]=ticks[i]||ok]);
  }
+ // 結論の ✓・× は、自由操作では生徒が選び、チャレンジでは「確かめる」を押すまで出さない
  function live(){
  const flags=values(),t=tasks[task];
- let out=['[[仮定]]','結論'].map((s,i)=>'<div class="card '+(flags[i]?'':'no')+'">'+s+'　'+(flags[i]?'✓ 成り立つ':'× 成り立たない')+'<b>'+(i?t.then:t.if)+'</b></div>').join('');
- if(!challenge)out+='<p>'+(!flags[0]?'仮定が × になったね。この図で、上の問いを調べられるかな？':!flags[1]?'仮定は ✓、結論は ×。この図から、上の問いにどう答える？':para?'いろいろ動かしてみよう。仮定と結論の ✓・× は、どうなる？':'ほかの形でも、同じ結果になるかな？')+'</p>';
- return out;
+ const then=t.then.replace(/(長方形|ひし形|平行四辺形)$/,'[[四角形|$1]]').replace(/合同$/,'[[合同]]');
+ const card=(name,ok,text)=>'<div class="card '+(ok?'':'no')+'">'+name+'　'+(ok?'✓ 成り立つ':'× 成り立たない')+'<b>'+text+'</b></div>';
+ const out=card('[[仮定]]',flags[0],t.if);
+ if(challenge)return out+(checked?card('結論',flags[1],then):'<div class="card ask">結論　？「確かめる」でわかる<b>'+then+'</b></div>');
+ const pick=(v,label)=>'<button type="button" class="judge'+(guess===v&&v!==flags[1]?' retry':'')+'" data-judge="'+(v?1:0)+'" aria-pressed="'+(guess===v)+'">'+label+'</button>';
+ return out+'<div class="card ask">結論　図を見て選ぼう<b>'+then+'</b><div class="judges">'+pick(true,'成り立つ')+pick(false,'成り立たない')+'</div></div><p>'+comment(flags,t)+'</p>';
+ }
+ // 自由操作の一言。選ぶ前は、結論が成り立つかどうかをほのめかさない
+ function comment([hyp,con],t){
+ if(guess===null)return hyp?'この図で、結論は成り立っているかな？':'仮定が × になったね。この図で、上の問いを調べられるかな？';
+ if(guess!==con)return '図の「'+t.look+'」を、もう一度見てみよう。';
+ if(!hyp)return 'そうだね。でも、仮定は ×。この図で、上の問いを調べられるかな？';
+ return con?'そうだね。ほかの形でも、同じ結果になるかな？':'そうだね。この図から、上の問いにどう答える？';
+ }
+ function judge(v){
+ guess=v;const [hyp,con]=values(),o=originals[task][2];
+ if(v===con&&(para||p[2][0]!==o[0]||p[2][1]!==o[1]))judged=true;
  }
  function act(id){
  let note='';
  if(id==='fixed'&&fixed){
  if(para){init();note='「平行四辺形に限定」も OFF にしたので、図を最初の形にもどしました。'}
- fixed=false;para=false
+ fixed=false;para=false;forget()
  }
  else if(id==='para'&&para){init();note='「平行四辺形に限定」を OFF にしたので、図を最初の形にもどしました。'}
  else{init();para=id==='para';note=(para?'「平行四辺形に限定」':'「仮定を固定」')+'を ON にしたので、図を最初の形にもどしました。'}
  show();if(note)feedback(note)
  }
- function test(){const [a,b]=values();return !a?'仮定が × になっているよ。「↺ 初期位置に戻す」でやり直そう。':b?'まだ反例ではないよ。結論も ✓ だね。結論が × になるまで '+(task===3?'Q':'C')+' を動かそう。':''}
- return {key:'hanrei-sim:v1',tasks,init,point:()=>p[2],draw,move,live,steps,rule,test,act,
+ function test(){checked=true;const [a,b]=values();return !a?'仮定が × になっているよ。「↺ 初期位置に戻す」でやり直そう。':b?'まだ反例ではないよ。結論も ✓ だね。結論が × になるまで '+(task===3?'Q':'C')+' を動かそう。':''}
+ return {key:'hanrei-sim:v1',tasks,init,point:()=>p[2],draw,move,live,steps,rule,test,act,judge,
  reasonLabel:'反例ができたら選ぼう。結論が成り立たないのは、なぜ？',
  guide:()=> '点 '+(task===3?'Q':'C')+' を'+(fixed&&task?'左右に':'')+'ドラッグ、または図を選んで矢印キーで移動',
  tools:()=>challenge?'':button('fixed',(fixed?'✓ ':'')+'仮定を固定',fixed,'ON のあいだは、仮定がくずれないように点の動きが制限されます')+(task===0?button('para',(para?'✓ ':'')+'平行四辺形に限定',para,'平行四辺形で対角線が等しいとどうなるかを観察する道具。観察だけでは証明になりません'):'')+'<p class="note">「仮定を固定」：ON のあいだは、仮定がくずれないように点の動きが制限されます。ON にもどすと図は最初にもどります。</p>'}

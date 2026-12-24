@@ -40,6 +40,10 @@ select{width:100%;margin:4px 0 14px;padding:9px 6px}
 button[aria-pressed=true],.card,#message{background:#e6f7f4;color:#00675d;border-color:#149886}
 .card,#message{padding:12px;border-radius:12px;font-size:15px}
 .card b{display:block;font-size:17px}
+.card.ask{background:#f7fafb;color:var(--ink);border:1px solid var(--line)}
+.judges{position:relative;z-index:1;display:flex;gap:8px;margin-top:6px}
+.judge.retry[aria-pressed=true]{background:#fff3df;color:#834900;border-color:#d79a4a}
+.judge{flex:1;padding:6px 8px;font-size:15px;white-space:nowrap}
 .card.no,#message.no{background:#fff3df;color:#834900}
 .reason{text-align:left;font-size:15px;display:flex;gap:8px;align-items:center}
 .reason:before{content:"";border:2px solid #96a8af;border-radius:50%;width:12px;height:12px;flex:none}
@@ -75,10 +79,10 @@ button[aria-pressed=true],.card,#message{background:#e6f7f4;color:#00675d;border
 .steps .num{flex:none;width:1.3em;color:var(--primary);font-weight:bold}
 .steps li.ok{color:#00675d}
 .live{display:grid;gap:8px}
-.live>p{grid-column:1/-1}
+.live>p{grid-column:1/-1;min-height:3.1em}
 aside.locked .reason,aside.locked #next{pointer-events:none}
 aside.quiet .reason:not([aria-pressed=true]):hover{border-color:var(--line);background:white}
-.reason,.actions{user-select:none}
+.reason,.actions,.judges{user-select:none}
 .live .sub{font-size:13px;font-weight:bold;color:var(--muted)}
 .note{flex-basis:100%;margin:0;text-align:center;font-size:13px;color:var(--muted)}
 .challenge .live{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
@@ -92,9 +96,11 @@ aside.quiet .reason:not([aria-pressed=true]):hover{border-color:var(--line);back
 aside.fit1>label{display:inline-block;width:6.6em}
 aside.fit1>select{width:calc(100% - 92px);margin-top:0;margin-bottom:8px}
 aside.fit1 #panel{gap:6px}
-aside.fit1 .live{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+aside.fit1 .challenge .live{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
 aside.fit1 .card{padding:6px 9px;font-size:13px;line-height:1.4}
 aside.fit1 .card b{font-size:15px}
+aside.fit1 .judges{margin-top:3px}
+aside.fit1 .judge{min-height:38px;padding-block:3px}
 aside.fit1 #panel h2{font-size:20px}
 aside.fit1 .challenge .card small{display:none}
 aside.fit2 #panel h2{font-size:18px;line-height:1.35}
@@ -118,5 +124,5 @@ aside.fit5 .challenge .reason-label{font-size:12px}
 footer{color:var(--muted);font-size:14px;padding:5px 0}
 footer button{background:none;border:none}
 @media(max-height:730px){.rule{padding:4px 12px}header{padding-block:5px}main{padding-top:8px}aside{padding:12px}#panel{gap:5px}select{margin-bottom:7px}.bar,#tools{padding:5px 12px}footer{padding:0}}
-@media(max-width:815px){header{padding:6px 10px}nav button{padding:5px;font-size:13px}.brand svg,small{display:none}main{grid-template-columns:1fr;grid-template-rows:47% 1fr;gap:6px;padding-top:6px}.bar,#tools{padding:2px 8px}#guide{padding:2px;font-size:12px}.bar b{font-size:14px}.rule{padding:3px 8px;font-size:12px}.help{padding:5px 8px;font-size:13px}button{min-height:35px}footer{font-size:12px}aside{padding:10px}.challenge .actions{position:static;box-shadow:none}#panel:not(.challenge) h2{order:-2}#panel:not(.challenge) .live{order:-1}}
+@media(max-width:815px){header{padding:6px 10px}nav button{padding:5px;font-size:13px}.brand svg,small{display:none}main{grid-template-columns:1fr;grid-template-rows:47% 1fr;gap:6px;padding-top:6px}.bar,#tools{padding:2px 8px}#guide{padding:2px;font-size:12px}.bar b{font-size:14px}.rule{padding:3px 8px;font-size:12px}.help{padding:5px 8px;font-size:13px}button{min-height:35px}footer{font-size:12px}aside{padding:10px}.actions{position:static;box-shadow:none}#panel:not(.challenge) h2{order:-2}#panel:not(.challenge) .live{order:-1}}
 footer a{color:#005f55;font-weight:600} @media(max-width:550px){.htext,.note,.rule .tag{display:none}.rule{font-size:11px;line-height:1.4}footer{gap:3px;font-size:11px}footer button{padding:3px;font-size:11px}footer span{flex:1}nav button{white-space:nowrap}}
