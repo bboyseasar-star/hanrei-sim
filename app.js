@@ -48,9 +48,9 @@ function mark(s,seen){
  return text+'<button type="button" class="term" data-term="'+k+'" aria-label="「'+TERMS[k][0]+'」の説明">ⓘ</button>';
  });
 }
-const INTRO='①「テーマを選ぶ」で、やってみたいテーマを選ぶ。\n② まず「自由操作」。オレンジの輪がついた点を指でずらしてみよう（図を選んで矢印キーでも動く。Shift といっしょに押すと少しずつ）。結論が成り立つかどうかは、図を見て自分で選ぼう。自由操作は記録に残りません。\n③ わかってきたら「チャレンジ」。反例（仮定は成り立つのに、結論が成り立たない図）を作り、理由を１つ選んで「確かめる」（結論の ✓・× は、ここで出るよ）。図と理由の両方が合えば達成。何回やり直してもOK。\n④ こまったら「ヒントを見る」。押すたびに少しずつくわしくなります。\n⑤「↺ 初期位置に戻す」で図が最初にもどります（達成の記録は消えません）。';
+const INTRO='①「テーマを選ぶ」で、やってみたいテーマを選ぶ。\n② 図の点を動かす。オレンジの輪がついた点を指でずらしてみよう（図を選んで矢印キーでも動く。Shift といっしょに押すと少しずつ）。\n③ 図を見て選ぶ。問いのことがらが、その図で成り立っているかを自分で判断しよう。いろいろな形で試してみよう。\n④ 理由を選ぶ。成り立たない図を見つけたら、理由を選んで文を完成させ、「確かめる」。合っていれば達成。何回やり直してもOK。\n⑤ こまったら「ヒントを見る」。「↺ 初期位置に戻す」で最初からやり直せます（達成の記録は消えません）。';
 const CIRCLED='①②③④⑤⑥⑦⑧';
-let task=0, challenge=false, reason=-1, solved=false, drag=null, done=[], offline=false, hints=0, hintText='';
+let task=0, reason=-1, solved=false, more=false, explore=false, drag=null, done=[], offline=false, hints=0, hintText='';
 try{let data=JSON.parse(localStorage.getItem(game.key));if(Array.isArray(data))done=game.tasks.map((_,i)=>data[i]===true)}catch{offline=true}
 function status(write=false){
  if(write)try{localStorage.setItem(game.key,JSON.stringify(done))}catch{offline=true}
@@ -67,7 +67,7 @@ function keepFocus(fn){
  const a=document.activeElement;
  const sel=a&&a!==document.body&&a!==board&&(a.id?'#'+CSS.escape(a.id):a.dataset&&a.dataset.answer!==undefined?'[data-answer="'+a.dataset.answer+'"]':a.dataset&&a.dataset.judge!==undefined?'[data-judge="'+a.dataset.judge+'"]':a.dataset&&a.dataset.term?'[data-term="'+a.dataset.term+'"]':'');
  fn();
- if(sel&&!a.isConnected){const n=document.querySelector(sel)||$('next');if(n)n.focus({preventScroll:true})}
+ if(sel&&!a.isConnected){const n=document.querySelector(sel);if(n)n.focus({preventScroll:true})}
 }
 function stepsHTML(list,seen){
  if(!list||!list.length)return '';
@@ -79,15 +79,15 @@ function refresh(){
  board.innerHTML=game.draw();
  $('guide').textContent=game.guide();
  $('rule').innerHTML='<b class="tag">この図の約束</b><span>'+mark(game.rule(),seen)+'</span>';
- let html='<h2>'+mark(challenge?q.ask:q.freeTitle,seen)+'</h2>'+stepsHTML(game.steps(),seen)+'<div class="live">'+mark(game.live(),seen)+'</div>';
- if(challenge)html+='<p class="reason-label">'+mark(q.reasonLabel||game.reasonLabel||'理由を１つ選ぼう',seen)+'</p>'+q.reasons.map((r,i)=>'<button class="reason" data-answer="'+i+'" aria-pressed="'+(reason===i)+'">'+r+'</button>').join('');
- const cleared=challenge&&solved;
- html+='<div class="actions'+(cleared?' cleared':'')+'">'+(cleared?'<b class="cleared-word">達成！</b>'+(task<game.tasks.length-1?button('next','次のテーマへ →'):'<span class="next-note">おつかれさま！ほかのテーマもためしてみよう。</span>'):'')+(challenge&&!cleared?button('check','確かめる'):'')+button('hint','ヒントを見る')+'</div>';
- $('panel').innerHTML=html;$('panel').className=challenge?'challenge':'';
+ let html='<h2>'+mark(q.freeTitle,seen)+'</h2>'+(explore?'':stepsHTML(game.steps(),seen))+'<div class="live">'+mark(game.live(),seen)+'</div>';
+ const found=!explore&&game.found(),cleared=solved||explore;
+ if(found)html+='<p class="reason-label">'+(solved?'理由':'理由を選んで、文を完成させよう')+'</p><p class="stem">'+q.stem+(reason<0?'<span class="blank">　？　</span>':'<b class="blank">'+q.reasons[reason]+'</b>')+'から、いつでも'+q.goal+'とは言えない。</p>'+(solved?'':q.reasons.map((r,i)=>'<button class="reason" data-answer="'+i+'" aria-pressed="'+(reason===i)+'">'+r+'</button>').join(''));
+ html+='<div class="actions'+(cleared?' cleared':'')+'">'+(solved?'<b class="cleared-word">達成！</b>':'')+(cleared?(task<game.tasks.length-1?button('next','次のテーマへ →'):'<span class="next-note">おつかれさま！ほかのテーマもためしてみよう。</span>'):'')+(found&&!cleared?button('check','確かめる'):'')+(solved?'':button('hint','ヒントを見る'))+'</div>';
+ $('panel').innerHTML=html;$('panel').className=found?'challenge':'';
  });
  fit();
 }
-// チャレンジで、理由３つと「確かめる」「ヒント」が右枠を送らずに見えるよう、文字と余白を段階的に詰める
+// 理由を選ぶ段階で、理由３つと「確かめる」「ヒント」が右枠を送らずに見えるよう、文字と余白を段階的に詰める
 const FIT=['fit1','fit2','fit3','fit4','fit5'];
 function fit(){
  const a=document.querySelector('aside'),m=$('message');
@@ -104,13 +104,12 @@ function show(){
  if(keep){$('message').textContent=keep;$('message').className='';hintText=keep}
  const q=game.tasks[task];
  $('topic').textContent=q.name;
- $('quest').setAttribute('aria-pressed',challenge);$('free').setAttribute('aria-pressed',!challenge);
- keepFocus(()=>{$('tools').innerHTML=game.tools()});
+  keepFocus(()=>{$('tools').innerHTML=game.tools()});
  refresh();status();
  try{document.querySelector('aside').scrollTop=0}catch{}
 }
-function reset(){drag=null;hints=0;hintText='';game.init(true);show()}
-const INTRO_HEADS=['①「テーマを選ぶ」で、','② まず「自由操作」。','③ わかってきたら「チャレンジ」。','④ こまったら「ヒントを見る」。','⑤「↺ 初期位置に戻す」で'];
+function reset(){drag=null;more=explore=false;hints=0;hintText='';game.init(true);show()}
+const INTRO_HEADS=['①「テーマを選ぶ」で、','② 図の点を動かす。','③ 図を見て選ぶ。','④ 理由を選ぶ。','⑤ こまったら「ヒントを見る」。'];
 function showIntro(){
  const shown=AppModal.alert(INTRO,{title:'このアプリの進め方',okLabel:'はじめる'});
  try{
@@ -123,13 +122,11 @@ function showIntro(){
  return shown;
 }
 $('help').onclick=showIntro;
-$('free').onclick=()=>{if(challenge){challenge=false;reset()}};
-$('quest').onclick=()=>{if(!challenge){challenge=true;reset()}};
 $('topicList').onchange=e=>{task=+e.target.value;reset()};
 $('reset').onclick=reset;
 $('clear').onclick=async()=>{if(await AppModal.confirm(document.title+'の達成記録をすべて消しますか？',{title:'達成記録の消去',okLabel:'記録を消す',cancelLabel:'やめる',tone:'danger'})){done=[];status(true);reset()}};
 function showHint(){
- const q=game.tasks[task],tips=(challenge?q.tips:q.freeTips)||q.tips,i=hints%tips.length;
+ const q=game.tasks[task],tips=explore?q.freeTips:game.found()?['文の前半は仮定の話。空欄には、結論が成り立たない理由が入るよ。','図の「'+q.look+'」がどうなっているかを、言葉にしてみよう。']:q.tips,i=hints%tips.length;
  hints++;feedback('ヒント '+(i+1)+'/'+tips.length+'　'+tips[i]);hintText=$('message').textContent;
 }
 document.addEventListener('click',e=>{
@@ -147,25 +144,30 @@ function guardReasons(){
 document.addEventListener('pointermove',e=>{if(e.movementX||e.movementY)document.querySelector('aside').classList.remove('quiet')});
 function action(e){
  const b=e.target.closest('button');if(!b||drag!==null||b.classList.contains('term'))return;
+ // 続けて押したとき（キーの連打もふくむ）に、出たばかりの理由や「次のテーマへ」が押されないようにする
+ if(document.querySelector('aside').classList.contains('locked')&&(b.id==='next'||b.classList.contains('reason')))return;
  guardReasons();
  if(b.classList.contains('reason')){
  if(+b.dataset.answer===reason)return;
  invalidate();reason=+b.dataset.answer;refresh();try{$('check').scrollIntoView({block:'nearest'})}catch{}return
  }
- if(b.classList.contains('judge')){game.judge(b.dataset.judge==='1');refresh();return}
+ if(b.classList.contains('judge')){game.judge(b.dataset.judge==='1');hints=0;feedback();refresh();
+ // 選ぶボタンが消えたら、次に使うもの（理由か図）へフォーカスを移す
+ if(game.found()){document.querySelector('.reason').focus({preventScroll:true});try{$('check').scrollIntoView({block:'nearest'})}catch{}}
+ else if(!document.querySelector('.judge'))board.focus({preventScroll:true});
+ return}
  if(b.id==='hint')return showHint();
- if(b.id==='next'){if(task<game.tasks.length-1){task++;reset()}return}
- if(b.id!=='check'){game.act(b.id);return}
- const q=game.tasks[task],problem=game.test();
- refresh();
- if(problem)return feedback(problem,true);
- if(reason<0)return feedback('反例ができたね。次は、理由を１つ選ぼう。');
- if(reason!==q.correct)return feedback('図は反例になっているけれど、理由がちがうよ。図の「'+q.look+'」を見て選び直そう。',true);
- solved=true;done[task]=true;status(true);refresh();feedback(q.explain);
+ if(b.id==='next'){if(task<game.tasks.length-1){task++;reset();board.focus({preventScroll:true})}return}
+ if(b.id!=='check'){solved=false;explore=true;game.act(b.id);return}
+ const q=game.tasks[task];
+ if(!game.found())return;
+ if(reason<0)return feedback('空欄に入る理由を、１つ選ぼう。');
+ if(reason!==q.correct)return feedback((q.wrong&&q.wrong[reason]||'この理由では、文が合わないよ。')+'図の「'+q.look+'」を見て選び直そう。',true);
+ solved=more=true;done[task]=true;status(true);$('tools').innerHTML=game.tools();refresh();feedback(q.explain);$('message').focus({preventScroll:true});
 }
 $('panel').onclick=$('tools').onclick=action;
 function move(x,y,key){
- if(game.move(x,y,key)){invalidate();refresh()}
+ if(game.move(x,y,key)){if(more)explore=true;invalidate();refresh()}
 }
 board.onpointerdown=e=>{
  if(!e.target.hasAttribute('data-drag')||drag!==null)return;

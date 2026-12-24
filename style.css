@@ -50,7 +50,7 @@ button[aria-pressed=true],.card,#message{background:#e6f7f4;color:#00675d;border
 .reason[aria-pressed=true]:before{background:#007d73;border-color:#007d73;box-shadow:inset 0 0 0 2px white}
 #check{background:var(--primary);color:white;border:none}
 #check:hover{background:#005853}
-#message{margin-top:10px}
+#message{margin-top:10px;outline:none}
 .actions{position:sticky;bottom:0;z-index:1;display:flex;gap:8px;align-items:center;background:white;padding:6px 0;box-shadow:0 -6px 8px -6px #244b5d22}
 .actions #check{flex:1}
 .actions #hint{flex:none;background:white}
@@ -79,24 +79,28 @@ button[aria-pressed=true],.card,#message{background:#e6f7f4;color:#00675d;border
 .steps .num{flex:none;width:1.3em;color:var(--primary);font-weight:bold}
 .steps li.ok{color:#00675d}
 .live{display:grid;gap:8px}
-.live>p{grid-column:1/-1;min-height:3.1em}
+.live>p{grid-column:1/-1;min-height:1.55em}
+.challenge .live>p{min-height:0;line-height:1.4}
+#panel .stem{color:var(--ink);font-size:16px;font-weight:bold;line-height:1.6;background:#f7fafb;border:1px solid var(--line);border-radius:10px;padding:6px 10px}
+.blank{color:#00675d;border-bottom:2px solid var(--primary)}
+.more{flex-basis:100%;text-align:center;color:var(--primary);font-size:15px}
 aside.locked .reason,aside.locked #next{pointer-events:none}
 aside.quiet .reason:not([aria-pressed=true]):hover{border-color:var(--line);background:white}
 .reason,.actions,.judges{user-select:none}
 .live .sub{font-size:13px;font-weight:bold;color:var(--muted)}
 .note{flex-basis:100%;margin:0;text-align:center;font-size:13px;color:var(--muted)}
-.challenge .live{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.challenge .live{grid-template-columns:repeat(2,minmax(0,1fr))}
 .challenge .card{padding:5px 9px;font-size:13px;line-height:1.35}
 .challenge .card b{font-size:15px;line-height:1.3}
 .challenge .steps li{line-height:1.35}
 .challenge .steps{padding:5px 10px}
 .challenge .reason{padding-block:4px;min-height:38px;line-height:1.35}
 .challenge .reason-label{margin-top:0;line-height:1.3}
-/* チャレンジで理由３つと「確かめる」が枠に収まるよう、app.js の fit() が段階的に付ける */
+/* 理由を選ぶ段階（.challenge）で、理由３つと「確かめる」が枠に収まるよう、app.js の fit() が段階的に付ける */
 aside.fit1>label{display:inline-block;width:6.6em}
 aside.fit1>select{width:calc(100% - 92px);margin-top:0;margin-bottom:8px}
 aside.fit1 #panel{gap:6px}
-aside.fit1 .challenge .live{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+aside.fit1 .challenge .live{grid-template-columns:repeat(2,minmax(0,1fr))}
 aside.fit1 .card{padding:6px 9px;font-size:13px;line-height:1.4}
 aside.fit1 .card b{font-size:15px}
 aside.fit1 .judges{margin-top:3px}
@@ -124,5 +128,5 @@ aside.fit5 .challenge .reason-label{font-size:12px}
 footer{color:var(--muted);font-size:14px;padding:5px 0}
 footer button{background:none;border:none}
 @media(max-height:730px){.rule{padding:4px 12px}header{padding-block:5px}main{padding-top:8px}aside{padding:12px}#panel{gap:5px}select{margin-bottom:7px}.bar,#tools{padding:5px 12px}footer{padding:0}}
-@media(max-width:815px){header{padding:6px 10px}nav button{padding:5px;font-size:13px}.brand svg,small{display:none}main{grid-template-columns:1fr;grid-template-rows:47% 1fr;gap:6px;padding-top:6px}.bar,#tools{padding:2px 8px}#guide{padding:2px;font-size:12px}.bar b{font-size:14px}.rule{padding:3px 8px;font-size:12px}.help{padding:5px 8px;font-size:13px}button{min-height:35px}footer{font-size:12px}aside{padding:10px}.actions{position:static;box-shadow:none}#panel:not(.challenge) h2{order:-2}#panel:not(.challenge) .live{order:-1}}
+@media(max-width:815px){header{padding:6px 10px}nav button{padding:5px;font-size:13px}.brand svg,small{display:none}main{grid-template-columns:1fr;grid-template-rows:47% 1fr;gap:6px;padding-top:6px}.bar,#tools{padding:2px 8px}#guide{padding:2px;font-size:12px}.bar b{font-size:14px}.rule{padding:3px 8px;font-size:12px}.help{padding:5px 8px;font-size:13px}button{min-height:35px}footer{font-size:12px}aside{padding:10px}.actions{position:static;box-shadow:none}.challenge .steps{display:none}#panel .stem{font-size:14px;line-height:1.5}#panel:not(.challenge) h2{order:-2}#panel:not(.challenge) .live{order:-1}}
 footer a{color:#005f55;font-weight:600} @media(max-width:550px){.htext,.note,.rule .tag{display:none}.rule{font-size:11px;line-height:1.4}footer{gap:3px;font-size:11px}footer button{padding:3px;font-size:11px}footer span{flex:1}nav button{white-space:nowrap}}
