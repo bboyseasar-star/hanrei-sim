@@ -48,7 +48,7 @@ function mark(s,seen){
  return text+'<button type="button" class="term" data-term="'+k+'" aria-label="「'+TERMS[k][0]+'」の説明">ⓘ</button>';
  });
 }
-const INTRO='①「テーマを選ぶ」で、やってみたいテーマを選ぶ。\n② 図の点を動かす。オレンジの輪がついた点を指でずらしてみよう（図を選んで矢印キーでも動く。Shift といっしょに押すと少しずつ）。\n③ 図を見て選ぶ。問いのことがらが、その図で成り立っているかを自分で判断しよう。いろいろな形で試してみよう。\n④ 理由を選ぶ。成り立たない図を見つけたら、理由を選んで文を完成させ、「確かめる」。合っていれば達成。何回やり直してもOK。\n⑤ こまったら「ヒントを見る」。「↺ 初期位置に戻す」で最初からやり直せます（達成の記録は消えません）。';
+const INTRO='①「テーマを選ぶ」で、やってみたいテーマを選ぶ。\n② 図の点を動かす。オレンジの輪がついた点を指でずらしてみよう（図を選んで矢印キーでも動く。Shift といっしょに押すと少しずつ）。「仮定を固定」が ON のあいだは、仮定はくずれません。OFF にすると、仮定がくずれる形も作れます。\n③ 図を見て選ぶ。問いのことがらが、その図で成り立っているかを自分で判断しよう。いろいろな形で試してみよう。\n④ 理由を選ぶ。成り立たない図を見つけたら、理由を選んで文を完成させ、「確かめる」。合っていれば達成。何回やり直してもOK。\n⑤ こまったら「ヒントを見る」。「↺ 初期位置に戻す」で最初からやり直せます（達成の記録は消えません）。';
 const CIRCLED='①②③④⑤⑥⑦⑧';
 let task=0, reason=-1, solved=false, more=false, explore=false, drag=null, done=[], offline=false, hints=0, hintText='';
 try{let data=JSON.parse(localStorage.getItem(game.key));if(Array.isArray(data))done=game.tasks.map((_,i)=>data[i]===true)}catch{offline=true}
@@ -158,7 +158,7 @@ function action(e){
  return}
  if(b.id==='hint')return showHint();
  if(b.id==='next'){if(task<game.tasks.length-1){task++;reset();board.focus({preventScroll:true})}return}
- if(b.id!=='check'){solved=false;explore=true;game.act(b.id);return}
+ if(b.id!=='check'){solved=false;explore=more;game.act(b.id);return}
  const q=game.tasks[task];
  if(!game.found())return;
  if(reason<0)return feedback('空欄に入る理由を、１つ選ぼう。');

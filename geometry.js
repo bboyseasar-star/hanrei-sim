@@ -104,7 +104,7 @@ const game=(()=>{
  const [hyp,con]=values(),t=tasks[task];
  const then=t.then.replace(/(長方形|ひし形|平行四辺形)$/,'[[四角形|$1]]').replace(/合同$/,'[[合同]]');
  const card=(name,ok,text)=>'<div class="card '+(ok?'':'no')+'">'+name+'　'+(ok?'✓ 成り立つ':'× 成り立たない')+'<b>'+text+'</b></div>';
- let out=card('[[仮定]]',hyp,t.if);
+ let out=card('[[仮定]]',hyp,t.if+(fixed?'<small>固定中：動かしてもくずれない</small>':''));
  if(explore||guess===con)out+=card('結論',con,then);
  else{
  const pick=(v,label)=>'<button type="button" class="judge'+(guess===v?' retry':'')+'" data-judge="'+(v?1:0)+'" aria-pressed="'+(guess===v)+'">'+label+'</button>';
@@ -115,8 +115,9 @@ const game=(()=>{
  function comment(hyp,con,t){
  const m=task===3?'Q':'C';
  if(explore)return !hyp?'仮定が × の図は、反例にはならないよ。':!con?'仮定は ✓、結論は ×。この図も反例だね。':para?'いろいろ動かしてみよう。結論の ✓ は変わるかな？':'仮定も結論も ✓。この図は反例ではないね。';
- if(guess===null)return '';
+ if(guess===null)return hyp?'':'仮定が × になったね。前提がくずれた図では、問いを調べられないよ。仮定が ✓ になる形をさがそう。';
  if(guess!==con)return 'もう一度考えよう。図の「'+t.look+'」を見て。わかりにくいときは、もっと大きく動かしてみよう。';
+ if(!hyp)return 'そのとおり。でも、仮定が × だから、この図では問いを調べられないよ。仮定が ✓ になる形をさがそう。';
  return con?'そのとおり。この図は'+t.goal+'だね。ほかの形ではどうかな？ '+m+' を動かしてみよう。':'そのとおり。'+t.goal+'ではないから、結論は ×。こんな図が１つでもあれば、「いつでも'+t.goal+'」とは言えないね。';
  }
  function judge(v){guess=v}
@@ -132,5 +133,5 @@ const game=(()=>{
  }
  return {key:'hanrei-sim:v1',tasks,init,point:()=>p[2],draw,move,live,steps,rule,found,act,judge,
  guide:()=> '点 '+(task===3?'Q':'C')+' を'+(fixed&&task?'左右に':'')+'ドラッグ、または図を選んで矢印キーで移動',
- tools:()=>!more?'':'<b class="more">もっと調べる</b>'+button('fixed',(fixed?'✓ ':'')+'仮定を固定',fixed,'ON のあいだは、仮定がくずれないように点の動きが制限されます')+(task===0?button('para',(para?'✓ ':'')+'平行四辺形に限定',para,'平行四辺形で対角線が等しいとどうなるかを観察する道具。観察だけでは証明になりません'):'')+'<p class="note">「仮定を固定」：ON のあいだは、仮定がくずれないように点の動きが制限されます。ON にもどすと図は最初にもどります。</p>'}
+ tools:()=>(more?'<b class="more">もっと調べる</b>':'')+button('fixed','仮定を固定：'+(fixed?'ON':'OFF'),fixed,'ON のあいだは、仮定がくずれないように点の動きが制限されます')+(more&&task===0?button('para','平行四辺形に限定：'+(para?'ON':'OFF'),para,'平行四辺形で対角線が等しいとどうなるかを観察する道具。観察だけでは証明になりません'):'')+'<p class="note">「仮定を固定」：ON のあいだは、どう動かしても仮定はくずれません。OFF にすると自由に動かせて、仮定がくずれることもあります。ON にもどすと図は最初にもどります。</p>'}
 })();
